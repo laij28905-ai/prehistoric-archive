@@ -2,6 +2,8 @@
 
 "use strict";
 const $=s=>document.querySelector(s), D=window.DinoCards, A=window.DinoArt, R=window.DinoRules;
+const systemMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+function reducedMotion(){return systemMotion.matches||s.calm===true}
 const byPack=Object.fromEntries(DinoCatalog.packs.map(p=>[p.key,p])), grades=["N","R","SR","SSR","UR"], colors=["#79846e","#387eb1","#8a58a5","#a67b21","#b24f80"], storeKey="dinosaur-archive-v1";
 byPack.starter={...byPack.base,key:"starter",zh:"初遇包",en:"First Encounter",count:3,weights:[1,1,1,0,0]};
 const xpByTier=[1,2,4,8,16], cashSlot=()=>Math.floor(Date.now()/900000), newMarket=()=>({slot:cashSlot(),offers:R.shelf(),claimed:[],freeAt:0,gold:0});
@@ -91,7 +93,7 @@ async function backResult(){if(busy)return;if(!selected)await change(()=>{s.pend
 let lastDetailKey=null;
 
 const textName=p=>esc(packName(p)),field=(c,k)=>t(c.dino[k],c.dino[k+"En"]||c[k+"En"]||c.dino[k]), grade=(i)=>`<span class="grade" style="--tier:${colors[i]}">${grades[i]}</span>`;
-function footer(){document.documentElement.dataset.motion=s.calm||matchMedia("(prefers-reduced-motion: reduce)").matches?"calm":"full";const n=["home","binder","trophy","market"],labels=zh()?["主页","图鉴","奖杯","市场"]:["Home","Album","Trophies","Market"];$("#nav").innerHTML=n.map((k,i)=>button("nav",ico(k)+labels[i]+(k==="market"&&s.level>=2&&marketFree()>0?`<i class="badge">${marketFree()}</i>`:""),view===k?"active":"",k,view===k?'aria-current="page"':"")).join("");$("#counter").textContent=t(`已收录 ${Object.keys(s.cards).length.toLocaleString()} 张恐龙卡`,`${Object.keys(s.cards).length.toLocaleString()} cards collected`);$("#gift").innerHTML=ico("gift")+t("礼物","Gifts");$("#dock").hidden=view==="result";$("#sound").innerHTML=ico(s.sound?"sound":"mute");$("#sound").setAttribute("aria-pressed",String(s.sound));$("#sound").setAttribute("aria-label",t(s.sound?"关闭音效":"开启音效",s.sound?"Mute sound":"Enable sound"));document.documentElement.lang=zh()?"zh-CN":"en";document.title=t("史前档案","Prehistoric Archive")}
+function footer(){document.documentElement.dataset.motion=reducedMotion()?"calm":"full";const n=["home","binder","trophy","market"],labels=zh()?["主页","图鉴","奖杯","市场"]:["Home","Album","Trophies","Market"];$("#nav").innerHTML=n.map((k,i)=>button("nav",ico(k)+labels[i]+(k==="market"&&s.level>=2&&marketFree()>0?`<i class="badge">${marketFree()}</i>`:""),view===k?"active":"",k,view===k?'aria-current="page"':"")).join("");$("#counter").textContent=t(`已收录 ${Object.keys(s.cards).length.toLocaleString()} 张恐龙卡`,`${Object.keys(s.cards).length.toLocaleString()} cards collected`);$("#gift").innerHTML=ico("gift")+t("礼物","Gifts");$("#dock").hidden=view==="result";$("#sound").innerHTML=ico(s.sound?"sound":"mute");$("#sound").setAttribute("aria-pressed",String(s.sound));$("#sound").setAttribute("aria-label",t(s.sound?"关闭音效":"开启音效",s.sound?"Mute sound":"Enable sound"));document.documentElement.lang=zh()?"zh-CN":"en";document.title=t("史前档案","Prehistoric Archive")}
 function home(){const key=activeKey(),p=packOf(key),count=s.packs[key]||0,choices=available(),title=textName(p),hi=p.weights||[1,1,1,1,1],disabled=busy?"disabled":"";
 return `<section id="home"><div class="intro"><h1>${t("<em>史前</em>档案","<em>Prehistoric</em> Archive")}</h1><p>${t("从中生代的恐龙里，抽到属于你的那一只。","Draw a dinosaur from the Mesozoic world.")}</p></div>
 <div class="xp"><b>Lv. ${s.level}</b>${button("odds",t("概率","Odds"),"help odds-help","","aria-label='"+t("抽卡几率","Draw odds")+"'")}<span class="xpbar" aria-label="${s.xp}/10">${Array.from({length:10},(_,i)=>`<i class="${i<s.xp?"on":""}"></i>`).join("")}</span>${button("chest",ico("chest")+(s.chests?`<i class="badge">${s.chests}</i>`:""),"chest","","aria-label='"+t("等级宝箱","Level chest")+"'")}</div>
@@ -182,7 +184,7 @@ function showProfile(){
 async function handle(action,value,el){if(busy)return;switch(action){
 case "open":return openPack();case "batch":return openPack(true);case "chest":return chest();case "nav":sound([370]);return go(value);case "close":close();return;
 case "choose":await change(()=>{if(s.packs[value])s.selected=value});sound([330]);break;
-case "motion":await change(()=>{s.calm=!s.calm});footer();document.dispatchEvent(new Event("motionchange"));$("#info").click();return;
+case "motion":if(systemMotion.matches)return;await change(()=>{s.calm=s.calm!==true});footer();document.dispatchEvent(new Event("motionchange"));$("#info").click();return;
 case "listen":DinoShow.callout(Number(value),true);return;
 case "odds":{await chain;
  const pack=packOf(activeKey()), starter=pack.key==="starter", probs=starter?[1/3,1/3,1/3,0,0]:R.drawOdds(pack,s);
@@ -210,7 +212,7 @@ document.addEventListener("submit",e=>{if(e.target.id==="named"){e.preventDefaul
 document.addEventListener("change",async e=>{if(e.target.id==="giftfile"&&e.target.files.length){const code=await DinoGiftImage.read(e.target.files[0]);if($("#giftmsg"))prepareGift(code||"")}});
 $("#sound").onclick=async()=>{await change(()=>{s.sound=!s.sound});if(!s.sound)DinoShow.hush();sound();footer()};
 $("#lang").onclick=()=>modal(t("语言","Language"),`<div class="actions">${button("lang","简体中文","chip "+(zh()?"active":""),"zh")}${button("lang","English","chip "+(!zh()?"active":""),"en")}</div>`);
-$("#info").onclick=()=>modal(t("关于史前档案","About this edition"),`<p>${t("史前档案收录了 78 个恐龙属。每张卡的编号对应一个模拟个体，可查看其时代与化石产地。寿命、性格和数值由游戏生成。","Prehistoric Archive includes 78 dinosaur genera. Each numbered card records one simulated individual and its genus’s geological age and fossil locality. Lifespans, personalities and attributes are game data.")}</p><p class="sub">${t("进度保存在当前浏览器中。清除网站数据会清除收藏。","Progress is stored in this browser. Clearing site data also clears your collection.")}</p><div class="row"><span>${t("开包动效","Opening effects")}</span>${button("motion",s.calm?t("精简","Reduced"):t("完整","Full"),"chip")}</div><a href="https://100bcards.com/" target="_blank" rel="noopener">${t("玩法参考","Game inspiration")}</a>`);
+$("#info").onclick=()=>modal(t("关于史前档案","About this edition"),`<p>${t("史前档案收录了 78 个恐龙属。每张卡的编号对应一个模拟个体，可查看其时代与化石产地。寿命、性格和数值由游戏生成。","Prehistoric Archive includes 78 dinosaur genera. Each numbered card records one simulated individual and its genus’s geological age and fossil locality. Lifespans, personalities and attributes are game data.")}</p><p class="sub">${t("进度保存在当前浏览器中。清除网站数据会清除收藏。","Progress is stored in this browser. Clearing site data also clears your collection.")}</p><div class="row"><span>${t("开包动效","Opening effects")}</span>${button("motion",systemMotion.matches?t("精简（系统设置）","Reduced (system setting)"):reducedMotion()?t("精简","Reduced"):t("完整","Full"),"chip","",systemMotion.matches?"disabled":"")}</div><a href="https://100bcards.com/" target="_blank" rel="noopener">${t("玩法参考","Game inspiration")}</a>`);
 $("#gift").onclick=gifts;$(".close").onclick=close;$("#modal").addEventListener("click",e=>{if(e.target===$("#modal")){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 document.addEventListener("keydown",e=>{const el=e.target.closest("svg [role=button]");if(el&&["Enter"," "].includes(e.key)){e.preventDefault();handle(el.dataset.a,el.dataset.v,el)}});
 let swipe=null;
@@ -221,7 +223,7 @@ document.addEventListener("pointerup",e=>{
  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)document.querySelectorAll(".specimen-nav button")[dx<0?1:0]?.click();
 });
 document.addEventListener("pointercancel",()=>{swipe=null});
-matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{footer();document.dispatchEvent(new Event("motionchange"))});
+systemMotion.addEventListener("change",()=>{footer();if(document.querySelector("dialog[open] [data-a=motion]"))$("#info").click()});
 let drag=null;
 document.addEventListener("pointerdown",e=>{const el=e.target.closest(".pouch");if(!el)return;drag={id:e.pointerId,x:e.clientX,node:el};el.setPointerCapture(e.pointerId)});
 document.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId||busy)return;const dx=Math.max(0,e.clientX-drag.x);drag.node.querySelector(".seam.top").style.transform=`translateX(${Math.min(32,dx*.2)}px) rotate(${Math.min(8,dx*.04)}deg)`;if(dx>=drag.node.clientWidth*.42){drag=null;openPack().catch(report)}});

@@ -21,7 +21,15 @@
 @keyframes rise-and-fan{0%{opacity:0;transform:translateY(18%) rotate(-5deg) scale(.89)}9%{opacity:1}48%{opacity:1;transform:translate(var(--fan-x),-32%) rotate(var(--fan-angle)) scale(.99)}78%{opacity:1;transform:translate(var(--fan-x),calc(-13% + var(--fan-y))) rotate(var(--fan-angle)) scale(1.04)}100%{opacity:1;transform:translate(var(--fan-x),var(--fan-y)) rotate(var(--fan-angle)) scale(1.03)}}
 .deck-mount{position:relative;perspective:1100px;isolation:isolate}.turn-card{position:relative;transform-style:preserve-3d;z-index:5}.turn-card>.sheet{position:relative;backface-visibility:hidden;transform:translateZ(1px)}.turn-card .turn-back{position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;pointer-events:none}.turning .turn-card{animation:examine-card var(--flip-ms) both cubic-bezier(.3,.64,.27,1)}.stack-under{position:absolute;inset:2px;transform:translate(calc(var(--depth)*3px),calc(var(--depth)*3px)) rotate(calc(var(--depth)*1.25deg));z-index:calc(4 - var(--depth));box-shadow:1px 2px 4px #152c213b}.stack-under .back-label,.stack-under .back-medal{opacity:.75}.turning[data-grade="SSR"],.turning[data-grade="UR"]{filter:drop-shadow(0 0 12px #dfa34944)}.emission{position:fixed;z-index:65;pointer-events:none}.emission>.fleck,.emission>.starbit{display:block;position:absolute;border-radius:1px;box-shadow:0 0 5px #fff6}.emission>.starbit{clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}.pulse-ring{position:absolute;border:1px solid;border-radius:50%;width:110px;height:110px;left:-55px;top:-55px}
 @keyframes examine-card{0%{transform:translateY(10px) rotateZ(-5deg) rotateY(-180deg) scale(.9)}25%{transform:translateY(0) rotateZ(-2deg) rotateY(-163deg) scale(.94)}70%{transform:translateY(-2px) rotateZ(1deg) rotateY(9deg) scale(1.01)}100%{transform:translateY(0) rotateZ(0) rotateY(0) scale(1)}}
-html[data-motion="calm"] .ceremony .rig{transform:none}html[data-motion="calm"] .ceremony .rising-stack{display:none}html[data-motion="calm"] .ceremony.calm .theatre-glow{opacity:.4}html[data-motion="calm"] .deck-mount.turning .turn-card{animation:none}
+html[data-motion="calm"] .ceremony .rig{transform:none}
+html[data-motion="calm"] .ceremony .rising-stack{display:none}
+html[data-motion="calm"] .ceremony.torn .rip-strip{opacity:1;transform:translateY(-5%)}
+html[data-motion="calm"] .ceremony.dealing .rig{display:none}
+html[data-motion="calm"] .ceremony.dealing .rising-stack{display:block}
+html[data-motion="calm"] .ceremony .lift-card{display:none}
+html[data-motion="calm"] .ceremony .lift-card.dealt{display:block;opacity:1;transform:translate(var(--fan-x),var(--fan-y)) rotate(var(--fan-angle))}
+html[data-motion="calm"] .ceremony .theatre-glow{opacity:.4}
+html[data-motion="calm"] .deck-mount.turning .turn-card{animation:none}
 
 
 /* Printed and foil finishes share the same art in the album and on a revealed card. */
@@ -56,8 +64,6 @@ html[data-motion="calm"] .ceremony .rig{transform:none}html[data-motion="calm"] 
 .back-mark.opposite{inset:auto 8% 7% auto;transform:rotate(180deg)}
 .pack-tally{position:absolute;bottom:max(15%,50px);left:4%;width:92%;display:flex;gap:6px;align-items:center;justify-content:center;opacity:0;transition:opacity .22s ease}
 .show-tally .pack-tally{opacity:1}.pack-tally span{color:var(--ink);background:var(--shade);border:1px solid var(--paper);border-radius:5px;padding:4px 8px;font:12px/1.25 system-ui}.pack-tally b{font-family:Georgia,serif}
-html[data-motion="calm"] .ceremony.calm .rising-stack{display:block}html[data-motion="calm"] .ceremony.calm .rig{display:none}
-html[data-motion="calm"] .lift-card{animation:none;opacity:1;transform:translate(var(--fan-x),var(--fan-y)) rotate(var(--fan-angle))}
 html[data-motion="calm"] :is(.artbox,.tile-art,.foil):after,html[data-motion="calm"] :is(.tray-cover,.mini):before{animation:none;background-position:49% 0}
 .odds-note{padding:10px 12px;line-height:1.8;color:#304d40;background:#e9ece2;border-radius:6px}
 

@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const slowMotion=()=>(document.documentElement.dataset.motion==="calm" || matchMedia("(prefers-reduced-motion: reduce)").matches);
+const slowMotion=()=>document.documentElement.dataset.motion==="calm";
 const hues=["#e5d4a5","#8ddcfc","#cfabff","#ffda75","#ffabd2"];
 const sigils=["N","R","SR","SSR","UR"];
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -75,11 +75,18 @@ async function open(origin,tiers,enabled,english){
  let finish;const skipSignal=new Promise(resolve=>{finish=resolve});const times=[];const after=(ms,fn)=>times.push(setTimeout(fn,ms));
  skip.onclick=()=>finish();host.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish()}};
  try{
-   const duration=reduced?1500:3280+(amount-1)*95;
-   if(reduced)host.classList.add("calm");
-   physical("spin",enabled);after(reduced?80:1040,()=>{host.classList.add("torn");physical("rip",enabled);emit(host.querySelector(".rig"),best,"rip")});
-   after(reduced?40:1750+amount*95,()=>host.classList.add("show-tally"));
-   if(!reduced)for(let i=0;i<amount;i++)after(1290+i*95,()=>physical("slide",enabled));
+   const dealStart=reduced?850:1290, step=reduced?145:95;
+   const lastCardAt=dealStart+(amount-1)*step;
+   const duration=reduced?lastCardAt+1050:3280+(amount-1)*95;
+   const cards=host.querySelectorAll(".lift-card");
+   if(!reduced)physical("spin",enabled);
+   after(reduced?430:1040,()=>{
+     host.classList.add("torn");physical("rip",enabled);emit(host.querySelector(".rig"),best,"rip");
+   });
+   cards.forEach((card,i)=>after(dealStart+i*step,()=>{
+     host.classList.add("dealing");card.classList.add("dealt");physical("slide",enabled);
+   }));
+   after(reduced?lastCardAt+100:1750+amount*95,()=>host.classList.add("show-tally"));
    after(duration-230,()=>host.classList.add("depart"));
    await Promise.race([sleep(duration),skipSignal]);
  }finally{times.forEach(clearTimeout);shell.inert=false;origin.style.visibility=originVisibility;host.remove()}
