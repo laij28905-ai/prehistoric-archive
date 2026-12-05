@@ -36,6 +36,12 @@ function physical(kind,enabled){
  if(kind==="slide"){noise(bus,t,.13,1150,4900,.17);tone(bus,t+.025,218,154,.075,"triangle",.06)}
  if(kind==="file"){tone(bus,t,128,76,.13,"sine",.16);noise(bus,t,.115,2200,570,.13)}
 }
+function rustle(enabled,premium,drift=false){
+ const bus=output(enabled);if(!bus)return;
+ const t=bus.context.currentTime+.01;
+ noise(bus,t,.18,1400,3600,drift?.028:.11);
+ if(premium){tone(bus,t+.04,880,881,.27,"sine",drift?.012:.045);tone(bus,t+.12,1318,1318,.31,"sine",drift?.008:.025)}
+}
 function callout(tier,enabled){
  const b=output(enabled);if(!b)return;const at=b.context.currentTime+.012;
  const note=(offset,hz,dur,kind,vol,end=hz)=>tone(b,at+offset,hz,end,dur,kind,vol);
@@ -140,5 +146,5 @@ async function release(node,enabled,last){
  const frames=last?[{transform:"translate(0,0) scale(1)",opacity:1},{transform:"translate(0,35px) scale(.82) rotate(5deg)",opacity:0}]:[{transform:"translate(0,0) rotate(0)",opacity:1},{transform:"translate(33%,-4%) rotate(10deg)",opacity:.98,offset:.6},{transform:"translate(85%,-9%) rotate(19deg)",opacity:0}];
  const anim=node.animate(frames,{duration:last?300:370,easing:"cubic-bezier(.52,.06,.7,1)",fill:"both"});await anim.finished.catch(()=>{});
 }
-window.DinoShow=Object.freeze({back,cardBack,prime,hush,open,reveal,release,callout});
+window.DinoShow=Object.freeze({back,cardBack,prime,hush,rustle,open,reveal,release,callout});
 })();

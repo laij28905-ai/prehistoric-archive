@@ -61,14 +61,17 @@
 .packcap{color:#fff1c6;text-shadow:0 1px 4px #101913}
 .premium-label{display:table;margin:0 auto 5px;padding:2px 8px;border:1px solid #f2daa199;border-radius:10px;background:#191817c9;color:#ffe9bb;font:700 10px/1.25 system-ui;letter-spacing:.12em}
 .foil:after{animation:none;transform:none;opacity:.25}
-.wrapper.pack-premium~.foil:after,.mini.pack-premium:before,.tray-cover.pack-premium:before{
- content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(113deg,transparent 28%,#77f3ed44 39%,#fee4b29a 46%,#e5acff66 51%,transparent 64%);opacity:.85;animation:archive-foil 4.7s ease-in-out infinite
+.foil-band{display:none}
+.wrapper.pack-premium~.foil>.foil-band,.mini.pack-premium>.foil-band,.tray-cover.pack-premium>.foil-band{
+ display:block;position:absolute;inset:-10% -26%;pointer-events:none;
+ background:linear-gradient(112deg,transparent 29%,#7ff5ff26 38%,#b5f8fb9c 45%,#fff5d4de 49%,#ffd59f8c 53%,#ee9ff94d 57%,transparent 65%);
+ transform:translate3d(-106%,0,0);animation:archive-foil 4.6s ease-in-out infinite
 }
 .tray .chip{display:inline-flex;align-items:center;gap:5px}
 .tray-cover{flex:none;position:relative;display:inline-block;width:15px;height:22px;border-radius:2px;overflow:hidden}
 .mini{overflow:hidden}.mini.pack-premium:after{border-color:#dbb769}
 .sheet.tier-3:after,.sheet.tier-4:after{display:none}
-@keyframes archive-foil{0%,18%{transform:translateX(-110%)}76%,100%{transform:translateX(110%)}}
+@keyframes archive-foil{0%,15%{transform:translate3d(-106%,0,0)}80%,100%{transform:translate3d(106%,0,0)}}
 .scene-caption,.serial{z-index:1}.scene-caption{position:absolute;right:6px;bottom:6px;padding:2px 6px;color:#fff4d2;background:#10241dba;font-size:10px;letter-spacing:.06em}
 [data-tier="0"]{--ink:#d8cea5;--paper:#42524a;--shade:#1d302a}
 [data-tier="1"]{--ink:#b7eaff;--paper:#286488;--shade:#132c49}
@@ -125,3 +128,22 @@ html[data-motion="calm"] :is(.artbox,.tile-art,.foil):after,html[data-motion="ca
 html[data-motion="calm"] :is(.tier-3,.tier-4) :is(.artbox,.tile-art)::after,html[data-motion="calm"] .unveil{display:none}
 html[data-motion="calm"] :not(.opening-track),html[data-motion="calm"] *::before,html[data-motion="calm"] *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){:not(.opening-track),*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}:is(.tier-3,.tier-4) :is(.artbox,.tile-art)::after,.unveil{display:none}}
+
+.print-grades{font-size:11px;letter-spacing:.05em;margin:4px 0 10px;color:#596a60}
+.stage{perspective:1000px}
+.stage::before{display:none}
+.float-shadow{position:absolute;left:50%;top:calc(50% + var(--packW)*.78);width:calc(var(--packW)*1.2);height:calc(var(--packW)*.17);pointer-events:none;
+ background:radial-gradient(ellipse,#3645365c 0%,#36453621 43%,transparent 70%);transform:translateX(-50%);animation:archive-shadow 7.2s ease-in-out infinite}
+.packslot{transform:rotateY(-15deg) rotateZ(-4deg);animation:archive-hover 7.2s ease-in-out infinite}
+.pouch{--depth:clamp(9px,2.8vw,15px);overflow:visible;filter:none;transform-style:preserve-3d;isolation:auto}
+.pouch::before,.pouch::after,.packet-back{position:absolute;pointer-events:none}
+.pouch::before,.pouch::after{content:"";width:var(--depth);top:1%;height:98%;background:repeating-linear-gradient(90deg,#304940 0 2px,#91a48b 3px,#263d34 4px)}
+.pouch::before{left:0;transform-origin:left;transform:rotateY(90deg)}
+.pouch::after{right:0;transform-origin:right;transform:rotateY(-90deg)}
+.packet-back{inset:0;background:linear-gradient(100deg,#53695a,#1c342a 57%,#9a9d78);transform:translateZ(calc(-1*var(--depth)));box-shadow:1px 4px 8px #1325183b}
+.cer-front>.packet-back{display:none}
+@keyframes archive-hover{0%,100%{transform:translate3d(0,4px,0) rotateX(3deg) rotateY(-17deg) rotateZ(-4deg)}50%{transform:translate3d(0,-9px,0) rotateX(-3deg) rotateY(13deg) rotateZ(-1deg)}}
+@keyframes archive-shadow{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.82}50%{transform:translateX(-50%) scaleX(.86);opacity:.53}}
+#shell[inert] :is(.float-shadow,.foil-band,.packslot){animation-play-state:paused}
+.ceremony .foil-band{animation:none;transform:translateX(-15%);opacity:.24}
+html[data-motion="calm"]:not([data-full-opening="true"]) .foil-band{transform:none;opacity:.35}
