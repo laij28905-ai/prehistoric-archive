@@ -10,7 +10,8 @@
 .rip-strip{opacity:0;clip-path:polygon(0 0,100% 0,100% 10%,88% 9%,77% 10.8%,68% 9.5%,53% 11%,38% 9.8%,27% 11.3%,17% 10%,0 11%);transform:translateZ(7px);pointer-events:none}
 .seam-light{position:absolute;z-index:7;top:10%;left:0;width:100%;height:2.5px;opacity:0;background:white;box-shadow:0 0 8px 4px var(--light),0 -8px 22px 8px var(--light);transform-origin:left;transform:translateZ(9px)}
 .ceremony.torn .rip-strip{animation:strip-away .53s ease-out both}.ceremony.torn .seam-light{animation:seal-split .58s ease-out both}.ceremony.torn .pack-front{clip-path:polygon(0 11%,17% 10%,27% 11.3%,38% 9.8%,53% 11%,68% 9.5%,77% 10.8%,88% 9%,100% 10%,100% 100%,0 100%)}
-.rising-stack{position:absolute;inset:0;z-index:2;perspective:650px}.lift-card{position:absolute;inset:5% 5% 6%;opacity:0;animation:rise-and-fan 1.08s calc(1.19s + var(--delay)) both cubic-bezier(.19,.72,.27,1);box-shadow:-2px 4px 7px #05171075,0 0 0 1px #efe6c5a8}.ceremony.depart .rising-stack{transform:scale(1.1) translateY(-2%);transition:transform .21s ease-out}.ceremony.depart .theatre-glow{opacity:0;transition:opacity .35s}
+.rising-stack{position:absolute;inset:0;z-index:2;perspective:650px}.lift-card{position:absolute;inset:5% 5% 6%;opacity:0;box-shadow:-2px 4px 7px #05171075,0 0 0 1px #efe6c5a8}.lift-card.dealt{animation:rise-and-fan 1.08s both cubic-bezier(.19,.72,.27,1)}
+.ceremony.depart .rising-stack{transform:scale(1.1) translateY(-2%);transition:transform .21s ease-out}.ceremony.depart .theatre-glow{opacity:0;transition:opacity .35s}
 .backplate,.turn-back,.stack-under{background:repeating-linear-gradient(45deg,#38564a22 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,#49665522 0 1px,transparent 1px 7px),radial-gradient(ellipse at 30% 10%,#355945,#17382f 54%,#12261f);border:2px solid #c3b079;border-radius:10px;color:#d5bf85;overflow:hidden;box-shadow:inset 0 0 0 3px #213c30,inset 0 0 0 4px #a6a17a88}
 .back-frame{position:absolute;inset:5%;border:1px solid #c5b9818c;border-radius:3px}.back-frame:before,.back-frame:after{content:"✦";position:absolute;left:50%;transform:translateX(-50%);font-size:11px;color:#dac791;background:#213d31;padding:0 7px}.back-frame:before{top:-10px}.back-frame:after{bottom:-10px}.back-medal{position:absolute;left:12%;right:12%;top:47%;transform:translateY(-50%)}.back-medal svg{display:block;width:100%;height:auto}.back-label{position:absolute;bottom:11%;left:0;right:0;text-align:center;font:600 clamp(8px,1.3vw,12px) Georgia,serif;letter-spacing:.16em}
 .skip-cinema{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));padding:7px 16px;border:1px solid #b1bda552;background:#12261d85;border-radius:22px;color:#dce3ce;font-size:12px}.skip-cinema:focus:not(:focus-visible){outline:none}
@@ -31,6 +32,8 @@ html[data-motion="calm"] .ceremony .lift-card.dealt{display:block;opacity:1;tran
 html[data-motion="calm"] .ceremony .theatre-glow{opacity:.4}
 html[data-motion="calm"] .deck-mount.turning .turn-card{animation:none}
 
+
+#shell[inert] .packslot,#shell[inert] .foil::after,#shell[inert] .tray-cover::before{animation-play-state:paused}
 
 /* Printed and foil finishes share the same art in the album and on a revealed card. */
 .wrapper[class*="cover-"],.mini[class*="cover-"],.tray-cover{

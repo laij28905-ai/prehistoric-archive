@@ -2,20 +2,33 @@
   "use strict";
   const {scenes, captions, coverImages, coverKeys} = window.DinoIllustrations;
   const images = new Map();
+  const loading = new Map();
   const targets = new WeakMap();
   const width = 256, height = 144;
   const style = document.createElement("style");
-  style.textContent = Object.entries(coverImages).map(([name,url]) => {
-    const classes = Object.keys(coverKeys).filter(key => coverKeys[key] === name).map(key => ".cover-" + key);
-    return classes.join(",") + '{--cover-art:url("' + url + '")}';
-  }).join("\n");
   document.head.append(style);
-  const ready = Promise.all(Object.entries(scenes).map(([name,src]) => new Promise((resolve,reject) => {
-    const image = new Image();
-    image.onload = () => { images.set(name,image); resolve() };
-    image.onerror = () => reject(new Error("Unreadable scene: " + name));
-    image.src = src;
-  })));
+  const preparedCovers = new Set();
+  function prepareCover(key) {
+    const name = coverKeys[key];
+    if (!name || preparedCovers.has(name)) return;
+    const classes = Object.keys(coverKeys).filter(id => coverKeys[id] === name).map(id => ".cover-" + id);
+    style.sheet.insertRule(classes.join(",") + '{--cover-art:url("' + coverImages[name] + '")}');
+    preparedCovers.add(name);
+  }
+  function loadScene(name) {
+    if (images.has(name)) return Promise.resolve(images.get(name));
+    if (!loading.has(name)) {
+      const task = new Promise((resolve,reject) => {
+        const image = new Image();
+        image.decoding = "async";
+        image.onload = () => { images.set(name,image); resolve(image) };
+        image.onerror = () => reject(new Error("Unreadable scene: " + name));
+        image.src = scenes[name];
+      }).finally(() => loading.delete(name));
+      loading.set(name,task);
+    }
+    return loading.get(name);
+  }
   function paint(canvas, record) {
     const name = (record.dino || record).en;
     targets.set(canvas,name);
@@ -31,7 +44,7 @@
       g.imageSmoothingEnabled = false;
       g.drawImage(image,0,0);
     }
-    if (images.has(name)) draw(); else ready.then(draw);
+    if (images.has(name)) draw(); else loadScene(name).then(draw).catch(console.error);
     return canvas;
   }
   function caption(record, english, withHabitat = false) {
@@ -40,6 +53,8 @@
     const habitat = english ? scene.habitatEn : scene.habitat;
     return withHabitat && habitat ? habitat + " · " + pose : pose;
   }
-  window.DinoArt = Object.freeze({width,height,ready,draw:paint,still:paint,stop:c=>targets.delete(c),caption});
+  window.DinoArt = Object.freeze({width,height,loadScene,prepareCover,
+    get ready(){return Promise.all(Object.keys(scenes).map(loadScene))},
+    draw:paint,still:paint,stop:c=>targets.delete(c),caption});
 })();
 

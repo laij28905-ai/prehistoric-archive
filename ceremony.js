@@ -10,9 +10,16 @@ function tone(bus,start,freq,endFreq,duration,wave,volume,attack=.014){
  const osc=bus.context.createOscillator(),gain=bus.context.createGain();osc.type=wave;osc.frequency.setValueAtTime(freq,start);osc.frequency.exponentialRampToValueAtTime(endFreq,start+duration);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+attack);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
  osc.connect(gain).connect(bus);osc.start(start);osc.stop(start+duration+.02);osc.onended=()=>{osc.disconnect();gain.disconnect()};
 }
+const noiseBuffers=new Map();
 function noise(bus,at,length,from,to,gainValue){
- const ac=bus.context,n=Math.ceil(ac.sampleRate*length),buffer=ac.createBuffer(1,n,ac.sampleRate),data=buffer.getChannelData(0);
- for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(.45+.55*Math.abs(Math.sin(i/ac.sampleRate*269)));
+ const ac=bus.context,n=Math.ceil(ac.sampleRate*length);
+ let buffer=noiseBuffers.get(n);
+ if(!buffer){
+   buffer=ac.createBuffer(1,n,ac.sampleRate);
+   const data=buffer.getChannelData(0);
+   for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(.45+.55*Math.abs(Math.sin(i/ac.sampleRate*269)));
+   noiseBuffers.set(n,buffer);
+ }
  const source=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();source.buffer=buffer;filter.type="bandpass";filter.Q.value=.8;filter.frequency.setValueAtTime(from,at);filter.frequency.exponentialRampToValueAtTime(to,at+length);
  gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(gainValue,at+.015);gain.gain.exponentialRampToValueAtTime(.0001,at+length);source.connect(filter).connect(gain).connect(bus);source.start(at);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};
 }
@@ -57,39 +64,71 @@ function emit(anchor,tier,reason){
  if(!anchor||slowMotion())return;
  const rect=anchor.getBoundingClientRect(),cx=rect.left+rect.width*.5,cy=rect.top+rect.height*(reason==="rip"?.08:.36);
  const layer=document.createElement("div");layer.className="emission";layer.style.left=cx+"px";layer.style.top=cy+"px";document.body.append(layer);
- const count=reason==="rip"?26:[9,19,30,45,60][tier],spread=Math.min(innerWidth*.43,85+tier*27),colors=tier===4?["#ffacdf","#f8d990","#bdebe6","#c3b8ff"]:[hues[tier],"#fff5cd"];
+ const count=reason==="rip"?12:[5,8,12,17,22][tier],spread=Math.min(innerWidth*.43,85+tier*27),colors=tier===4?["#ffacdf","#f8d990","#bdebe6","#c3b8ff"]:[hues[tier],"#fff5cd"];
  for(let i=0;i<count;i++){const el=document.createElement("i");const a=reason==="rip"?-Math.PI*Math.random():Math.PI*2*(i/count)+Math.random()*.2,r=(.32+.68*Math.random())*spread;
  const x=Math.cos(a)*r,y=Math.sin(a)*r;el.className=(i%4===0&&tier>0)?"starbit":"fleck";el.style.background=colors[i%colors.length];const size=2+Math.random()*(tier+3);el.style.width=size+"px";el.style.height=(el.className==="fleck"&&i%3?size*.48:size)+"px";layer.append(el);
  el.animate([{transform:"translate(0,0) scale(.3)",opacity:0},{opacity:1,offset:.12},{transform:`translate(${x*.8}px,${y*.85}px) rotate(${i*16}deg) scale(1)`,opacity:.96,offset:.55},{transform:`translate(${x}px,${y+24}px) rotate(${i*28}deg) scale(.12)`,opacity:0}],{duration:520+Math.random()*540+tier*65,delay:Math.random()*100,fill:"both",easing:"ease-out"})}
  if(reason==="reveal"&&tier>=2){const ring=document.createElement("i");ring.className="pulse-ring";ring.style.borderColor=hues[tier];layer.append(ring);ring.animate([{transform:"scale(.1)",opacity:.9},{transform:`scale(${tier*.48+1})`,opacity:0}],{duration:620+tier*60,fill:"both",easing:"ease-out"})}
  setTimeout(()=>layer.remove(),1650);
 }
-async function open(origin,tiers,enabled,english){
+async function open(origin,tiers,enabled,english,replayFace){
  const count=tiers.length, counts=[0,0,0,0,0];for(const tier of tiers)counts[tier]++;const best=counts.findLastIndex(n=>n>0);
  if(!origin)return;const reduced=slowMotion(),rect=origin.getBoundingClientRect();const host=document.createElement("div");host.className="ceremony";host.setAttribute("role","dialog");host.setAttribute("aria-modal","true");host.setAttribute("aria-label",english?"Opening pack":"正在拆包");
  const width=Math.max(120,Math.min(innerWidth*.55,innerHeight*.31,245)),height=width*1.48;
  const amount=Math.min(count,10);host.style.setProperty("--cer-width",width+"px");host.style.setProperty("--cer-height",height+"px");host.style.setProperty("--light",hues[best]);host.style.setProperty("--origin-x",rect.left+rect.width/2-innerWidth/2+"px");host.style.setProperty("--origin-y",rect.top+rect.height/2-innerHeight*.48+"px");host.style.setProperty("--origin-scale",rect.width/width);
- const face=origin.innerHTML;const layers=Array.from({length:amount},(_,i)=>{const tier=tiers[i],side=i-(amount-1)/2,spacing=Math.min(width*.18,Math.max(0,innerWidth-width-66)/Math.max(amount-1,1));return `<div class="lift-card backplate" data-tier="${tier}" style="--delay:${i*95}ms;--fan-x:${side*spacing}px;--fan-y:${Math.abs(side)*6}px;--fan-angle:${side*Math.min(9,44/amount)}deg;z-index:${amount-i}">${cardBack(tier)}</div>`}).join("");
+ if(replayFace){host.style.setProperty("--origin-x","0px");host.style.setProperty("--origin-y","0px");host.style.setProperty("--origin-scale","1")}
+ const face=replayFace||origin.innerHTML;const layers=Array.from({length:amount},(_,i)=>{const tier=tiers[i],side=i-(amount-1)/2,spacing=Math.min(width*.18,Math.max(0,innerWidth-width-66)/Math.max(amount-1,1));return `<div class="lift-card backplate" data-tier="${tier}" style="--fan-x:${side*spacing}px;--fan-y:${Math.abs(side)*6}px;--fan-angle:${side*Math.min(9,44/amount)}deg;z-index:${amount-i}">${cardBack(tier)}</div>`}).join("");
  host.innerHTML=`<div class="theatre-glow"></div><div class="turntable"><div class="rig"><div class="pack-front"><div class="cer-front">${face}</div></div><div class="pack-reverse backplate">${back}</div><i class="pack-edge left"></i><i class="pack-edge right"></i><div class="rip-strip"><div class="cer-front">${face}</div></div><i class="seam-light"></i></div><div class="rising-stack">${layers}</div></div><div class="pack-tally" aria-label="${english?"Grades in this pack":"本次开出的品质"}">${counts.map((n,i)=>n?`<span data-tier="${i}"><b>${sigils[i]}</b> ×${n}</span>`:"").join("")}</div><button class="skip-cinema">${english?"Skip":"跳过动画"}</button>`;
  document.body.append(host);const shell=document.querySelector("#shell");shell.inert=true;const originVisibility=origin.style.visibility;origin.style.visibility="hidden";const skip=host.querySelector("button");if(document.activeElement?.matches(":focus-visible"))skip.focus({preventScroll:true});
- let finish;const skipSignal=new Promise(resolve=>{finish=resolve});const times=[];const after=(ms,fn)=>times.push(setTimeout(fn,ms));
- skip.onclick=()=>finish();host.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish()}};
+ let frame=0,previous=null,elapsed=0;
+ const resetClock=()=>{previous=null};
+ document.addEventListener("visibilitychange",resetClock);
  try{
-   const dealStart=reduced?850:1290, step=reduced?145:95;
+   const dealStart=reduced?850:1290, step=reduced?145:160;
    const lastCardAt=dealStart+(amount-1)*step;
-   const duration=reduced?lastCardAt+1050:3280+(amount-1)*95;
-   const cards=host.querySelectorAll(".lift-card");
-   if(!reduced)physical("spin",enabled);
-   after(reduced?430:1040,()=>{
-     host.classList.add("torn");physical("rip",enabled);emit(host.querySelector(".rig"),best,"rip");
+   const duration=lastCardAt+(reduced?1050:1920),cards=host.querySelectorAll(".lift-card"),rig=host.querySelector(".rig");
+   let torn=false,dealt=0;
+   const tracks=[];
+   function track(node){
+     for(const animation of node.getAnimations()){
+       animation.pause();animation.currentTime=0;
+       tracks.push({animation,start:elapsed,end:animation.effect.getComputedTiming().endTime});
+     }
+   }
+   if(!reduced)track(rig);
+   await new Promise((resolve,reject)=>{
+     skip.onclick=resolve;host.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();resolve()}};
+     function play(now){
+       try{
+         if(document.hidden){resetClock();frame=requestAnimationFrame(play);return}
+         // A suspended preview must paint each stage when it returns to the foreground.
+         if(previous!==null)elapsed+=Math.min(66,now-previous);
+         else if(!elapsed&&!reduced)physical("spin",enabled);
+         previous=now;
+         if(!torn&&elapsed>=(reduced?430:1040)){
+           torn=true;host.classList.add("torn");
+           if(!reduced){track(host.querySelector(".rip-strip"));track(host.querySelector(".seam-light"))}
+           physical("rip",enabled);emit(rig,best,"rip");
+         }
+         if(dealt<amount&&elapsed>=dealStart+dealt*step){
+           host.classList.add("dealing");
+           const card=cards[dealt++];card.classList.add("dealt");
+           if(!reduced)track(card);
+           physical("slide",enabled);
+         }
+         for(let i=tracks.length-1;i>=0;i--){
+           const {animation,start,end}=tracks[i],time=elapsed-start;
+           animation.currentTime=Math.min(time,end);
+           if(time>=end)tracks.splice(i,1);
+         }
+         if(elapsed>=lastCardAt+(reduced?100:640))host.classList.add("show-tally");
+         if(elapsed>=duration-230)host.classList.add("depart");
+         if(elapsed>=duration)resolve();else frame=requestAnimationFrame(play);
+       }catch(error){reject(error)}
+     }
+     frame=requestAnimationFrame(play);
    });
-   cards.forEach((card,i)=>after(dealStart+i*step,()=>{
-     host.classList.add("dealing");card.classList.add("dealt");physical("slide",enabled);
-   }));
-   after(reduced?lastCardAt+100:1750+amount*95,()=>host.classList.add("show-tally"));
-   after(duration-230,()=>host.classList.add("depart"));
-   await Promise.race([sleep(duration),skipSignal]);
- }finally{times.forEach(clearTimeout);shell.inert=false;origin.style.visibility=originVisibility;host.remove()}
+ }finally{cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",resetClock);shell.inert=false;origin.style.visibility=originVisibility;host.remove()}
 }
 function reveal(node,tier,enabled){
  if(!node)return Promise.resolve();const speed=slowMotion()?180:[600,730,870,1040,1220][tier];

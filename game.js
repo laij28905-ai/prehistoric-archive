@@ -65,7 +65,7 @@ try {
   if(!qty||!s.packs[k])return false;
   const keys=[];
   for(let j=0;j<qty;j++)keys.push(...onePack(k,nickname));
-  s.pending={keys,index:0};award();return true;
+  s.pending={keys,index:0,packKey:k};award();return true;
  });
  if(!got){render();return}
  const keys=s.pending.keys;
@@ -74,6 +74,18 @@ try {
  await DinoShow.reveal($(".deck-mount"),cardFor(keys[0]).tier,s.sound);
  if(s.level>previousLevel)notify(t("升至 "+s.level+" 级 · 宝箱已到账","Level "+s.level+" · Chest earned"));
 }finally{busy=false;$("#content").removeAttribute("aria-busy")}
+}
+async function replayOpening(trigger){
+ if(busy||selected||!s.pending||!trigger)return;
+ const {keys,packKey}=s.pending;
+ const face=packKey?packFace(packKey):packFace("base:1",keys.length,t("档案卡包","Archive Pack"));
+ busy=true;
+ $("#content").setAttribute("aria-busy","true");
+ try{
+   DinoShow.prime(s.sound);
+   await DinoShow.open(trigger,keys.map(key=>Number(key.split(":")[2])),s.sound,!zh(),face);
+   await DinoShow.reveal($(".deck-mount"),cardFor(resultKey()).tier,s.sound);
+ }finally{busy=false;$("#content").removeAttribute("aria-busy");trigger.focus({preventScroll:true})}
 }
 async function advance(){
  if(busy)return;
@@ -94,17 +106,21 @@ let lastDetailKey=null;
 
 const textName=p=>esc(packName(p)),field=(c,k)=>t(c.dino[k],c.dino[k+"En"]||c[k+"En"]||c.dino[k]), grade=(i)=>`<span class="grade" style="--tier:${colors[i]}">${grades[i]}</span>`;
 function footer(){document.documentElement.dataset.motion=reducedMotion()?"calm":"full";const n=["home","binder","trophy","market"],labels=zh()?["主页","图鉴","奖杯","市场"]:["Home","Album","Trophies","Market"];$("#nav").innerHTML=n.map((k,i)=>button("nav",ico(k)+labels[i]+(k==="market"&&s.level>=2&&marketFree()>0?`<i class="badge">${marketFree()}</i>`:""),view===k?"active":"",k,view===k?'aria-current="page"':"")).join("");$("#counter").textContent=t(`已收录 ${Object.keys(s.cards).length.toLocaleString()} 张恐龙卡`,`${Object.keys(s.cards).length.toLocaleString()} cards collected`);$("#gift").innerHTML=ico("gift")+t("礼物","Gifts");$("#dock").hidden=view==="result";$("#sound").innerHTML=ico(s.sound?"sound":"mute");$("#sound").setAttribute("aria-pressed",String(s.sound));$("#sound").setAttribute("aria-label",t(s.sound?"关闭音效":"开启音效",s.sound?"Mute sound":"Enable sound"));document.documentElement.lang=zh()?"zh-CN":"en";document.title=t("史前档案","Prehistoric Archive")}
-function home(){const key=activeKey(),p=packOf(key),count=s.packs[key]||0,choices=available(),title=textName(p),hi=p.weights||[1,1,1,1,1],disabled=busy?"disabled":"";
+function packFace(key,count=packCount(key),title=textName(packOf(key))){
+ const p=packOf(key),hi=p.weights||[1,1,1,1,1];
+ return `<span class="wrapper ${skin(p)}"></span><span class="seam top"></span><span class="seam bottom"></span><span class="packcap">PREHISTORIC<br><small>ARCHIVE</small></span><span class="packname">${elevated(p)?`<small class="premium-label">${p.key==="prism"?"SR+ · "+srRate(p):p.weights[1]===0?(p.weights[2]===0?"SSR+":"SR+")+" ✦":"R+ ✦"}</small>`:""}${title}<small class="packgrades">${grades.filter((g,i)=>hi[i]>0).join(" · ")} &nbsp; | &nbsp; ${count} ${t("张","CARD"+(count>1?"S":""))}</small></span><span class="foil"></span>`;
+}
+function home(){const key=activeKey(),count=s.packs[key]||0,choices=available(),title=textName(packOf(key)),disabled=busy?"disabled":"";
 return `<section id="home"><div class="intro"><h1>${t("<em>史前</em>档案","<em>Prehistoric</em> Archive")}</h1><p>${t("从中生代的恐龙里，抽到属于你的那一只。","Draw a dinosaur from the Mesozoic world.")}</p></div>
 <div class="xp"><b>Lv. ${s.level}</b>${button("odds",t("概率","Odds"),"help odds-help","","aria-label='"+t("抽卡几率","Draw odds")+"'")}<span class="xpbar" aria-label="${s.xp}/10">${Array.from({length:10},(_,i)=>`<i class="${i<s.xp?"on":""}"></i>`).join("")}</span>${button("chest",ico("chest")+(s.chests?`<i class="badge">${s.chests}</i>`:""),"chest","","aria-label='"+t("等级宝箱","Level chest")+"'")}</div>
-<div class="stage"><div class="packslot"><button class="pouch" data-a="open" aria-label="${t("点击或向右拖动封口，打开","Click or drag to open ")}${title}" ${disabled}><span class="wrapper ${skin(p)}"></span><span class="seam top"></span><span class="seam bottom"></span><span class="packcap">PREHISTORIC<br><small>ARCHIVE</small></span><span class="packname">${elevated(p)?`<small class="premium-label">${p.key==="prism"?"SR+ · "+srRate(p):p.weights[1]===0?(p.weights[2]===0?"SSR+":"SR+")+" ✦":"R+ ✦"}</small>`:""}${title}<small class="packgrades">${grades.filter((g,i)=>hi[i]>0).join(" · ")} &nbsp; | &nbsp; ${packCount(key)} ${t("张","CARD"+(packCount(key)>1?"S":""))}</small></span><span class="foil"></span></button><b class="qty">×${count}</b></div></div>
+<div class="stage"><div class="packslot"><button class="pouch" data-a="open" aria-label="${t("点击或向右拖动封口，打开","Click or drag to open ")}${title}" ${disabled}>${packFace(key)}</button><b class="qty">×${count}</b></div></div>
 <p class="tip">${ico("hand")}${s.pending?t("点击继续翻牌","Tap to resume your pack"):count?t("轻触卡包，或向右撕开封口","Tap the pack or swipe its seal to the right"):t("卡包已开完，去市场补充","Packs are empty. Visit the market.")}</p>
 ${choices.length>1?`<div class="tray">${choices.map(k=>button("choose",`<i class="tray-cover ${skin(packOf(k))}"></i>`+textName(packOf(k))+` · ${packCount(k)}${t("张","c")} ×${s.packs[k]}`,"chip "+(k===key?"active":""),k)).join("")}</div>`:""}${s.level>=20&&s.packs["base:1"]>1?button("batch",t("基础包连抽","Open all basic packs"),"gold"):""}</section>`}
 const axis=()=>zh()?["体质","智力","幸福","名气","相貌","运气"]:["Health","Intellect","Joy","Fame","Looks","Luck"];
 function radar(c){const pt=(i,f)=>[132+Math.sin(i*Math.PI/3)*47*f,58-Math.cos(i*Math.PI/3)*40*f],points=(fn)=>Array.from({length:6},(_,i)=>pt(i,fn(i)).join(",")).join(" ");return `<svg class="radar" viewBox="0 0 264 117" role="group" aria-label="${t("六项属性","Six attributes")}">${[.35,.67,1].map(f=>`<polygon points="${points(()=>f)}" fill="none" stroke="#c3ccbb"/>`).join("")}${axis().map((_,i)=>`<line x1="132" y1="58" x2="${pt(i,1)[0]}" y2="${pt(i,1)[1]}" stroke="#ced5c6"/>`).join("")}<polygon points="${points(i=>c.attributes[i]/100)}" fill="${colors[c.tier]}60" stroke="${colors[c.tier]}" stroke-width="2"/>${axis().map((label,i)=>{const [x,y]=pt(i,1.36),anchor=[0,3].includes(i)?"middle":i<3?"start":"end";return `<g data-a="attr" data-v="${i}" tabindex="0" role="button"><text x="${x}" y="${Math.max(11,Math.min(114,y+3))}" text-anchor="${anchor}">${label} ${c.attributes[i]}</text></g>`}).join("")}</svg>`}
 function resultKey(){return selected||s.pending?.keys[s.pending.index]}
 function result(){const k=resultKey();if(!k||!s.cards[k]){view="home";return home()}const c=cardFor(k),lore=DinoLore.forCard(c,s.lang),unveil=c.tier===4&&lastDetailKey!==k,left=c.maxAge-c.age,english=zh()?c.en:(c.dino.stageEn||field(c,"era")),fav=!!s.favorites[k],isLast=!s.pending||s.pending.index===s.pending.keys.length-1;
-return `<section class="result"><div class="resultbar">${button("back",t("‹ 返回","‹ Back"),"chip")}<small>${!selected&&s.pending.keys.length>1?`${s.pending.index+1} / ${s.pending.keys.length}`:""}</small>${button("fav",ico("heart"),"round heart "+(fav?"on":""),k,`aria-label="${t("收藏卡片","Favorite card")}" aria-pressed="${fav}"`)}</div>
+return `<section class="result"><div class="resultbar">${button("back",t("‹ 返回","‹ Back"),"chip")}${!selected&&s.pending?button("replay",t("重看开包","Replay opening"),"chip"):""}<small>${!selected&&s.pending.keys.length>1?`${s.pending.index+1} / ${s.pending.keys.length}`:""}</small>${button("fav",ico("heart"),"round heart "+(fav?"on":""),k,`aria-label="${t("收藏卡片","Favorite card")}" aria-pressed="${fav}"`)}</div>
 ${specimenNav(k)}<div class="deck-mount">${Array.from({length:selected?0:Math.min(3,s.pending.keys.length-s.pending.index-1)},(_,i)=>`<div class="stack-under" data-tier="${+s.pending.keys[s.pending.index+i+1].split(':')[2]}" aria-hidden="true" style="--depth:${i+1}">${DinoShow.cardBack(+s.pending.keys[s.pending.index+i+1].split(':')[2])}</div>`).join("")}<div class="turn-card"><div aria-hidden="true" class="turn-back" data-tier="${c.tier}">${DinoShow.cardBack(c.tier)}</div><article class="sheet tier-${c.tier}" style="--tier:${colors[c.tier]}"><div class="artbox">${qualityMark(c.tier)}${unveil?'<i class="unveil" aria-hidden="true"></i>':""}<canvas class="thumb" data-live="${esc(k)}"></canvas><span class="scene-caption">${esc(A.caption(c,!zh()))}</span><span class="serial">№ ${String(c.id).padStart(11,"0")}</span></div>
 <div class="sheet-body"><div class="sheet-title">${grade(c.tier)}<h2>${esc(nameOf(c,k))}</h2><strong>${c.score}</strong></div><p class="sub"><i>${esc(english)}</i> · ${esc(field(c,"region"))} · ${esc(field(c,"era"))} · ${esc(field(c,"diet"))}</p>
 <div class="agegrid">${[[t("抽到时","Age"),c.age],[t("还能活","Remaining"),left],[t("一生寿命","Lifespan"),c.maxAge]].map(([l,v])=>`<div><label>${l}</label><b>${v}${t(" 岁"," y")}</b></div>`).join("")}</div><div class="life"><i style="width:${100*c.age/c.maxAge}%"></i></div><div class="field-lore"><h3>${esc(lore.headline)}</h3><p>${esc(lore.body)}</p></div>${radar(c)}<div class="tags">${(zh()?c.tags:c.tagsEn||c.tags).map((v,i)=>button("tag",esc(v),"chip",i)).join("")}</div></div></article></div></div>
@@ -156,7 +172,7 @@ const leftTime=ms=>{const sec=Math.max(0,Math.ceil(ms/1000));return [Math.floor(
 function marketFree(){return 6-s.market.claimed.length+(Date.now()>=s.market.freeAt?1:0)+(s.level>=s.market.gold+10?1:0)}
 function srRate(p){return Math.round(100*p.weights.slice(2).reduce((a,b)=>a+b,0)/p.weights.reduce((a,b)=>a+b,0))+"%"}
 function elevated(p){return !!p.weights && p.key!=="starter" && !p.nameMode}
-function skin(p){return "cover-"+p.key+(elevated(p)?" pack-premium":"")}
+function skin(p){A.prepareCover(p.key);return "cover-"+p.key+(elevated(p)?" pack-premium":"")}
 const mini=k=>`<i class="mini ${skin(packOf(k))}" style="--tint:${packOf(k).color}">${packCount(k)}×</i>`;
 function marketView(){const m=s.market,claim=t("免费领取","Claim"),next=m.gold+10;return `<section class="section"><h2>${t("市场","Market")}</h2>${[["goldFamous:1","gold",s.level>=next,t(`${next} 级可领取`,`Available at Lv. ${next}`)],["base:1","free",Date.now()>=m.freeAt,t("每 5 分钟可领取","Every 5 minutes")]].map(([k,action,ok,label])=>`<div class="giftbox">${mini(k)}<div><b>${textName(packOf(k))}${action==="free"?" ×5":""}</b><div class="sub" ${action==="free"?'id="freeTime"':""}>${action==="free"&&!ok?leftTime(m.freeAt-Date.now()):label}</div></div>${button("claim",ok?claim:t("待领取","Locked"),"claim",action,ok?"":"disabled")}</div>`).join("")}<p class="sub">${t("货架重置","Shelf refresh")} <b id="clock">${leftTime((m.slot+1)*900000-Date.now())}</b></p><div class="marketgrid">${m.offers.map((k,i)=>`<div class="offer">${mini(k)}<b>${textName(packOf(k))}</b><small>${k.startsWith("prism:")? "SR+ "+srRate(packOf(k))+" · ":""}${packCount(k)} ${t("张 / 包","cards / pack")}</small>${button("claim",m.claimed.includes(i)?t("已领取","Claimed"):claim,"claim",i+"@"+m.slot,m.claimed.includes(i)?"disabled":"")}</div>`).join("")}</div></section>`}
 function render(){const html=view==="home"?home():view==="result"?result():view==="binder"?binder():view==="market"?marketView():trophies();$("#content").innerHTML=html;lastDetailKey=view==="result"?resultKey():null;footer();anim=false;document.querySelectorAll("[data-still]").forEach(c=>A.still(c,cardFor(c.dataset.still)));const live=$("[data-live]");if(live)A.draw(live,cardFor(live.dataset.live))}
@@ -182,7 +198,7 @@ function showProfile(){
  modal(t(c.name,c.en),`<i>${esc(c.en)}</i><p class="odds-note">${t("画中场景","In the illustration")} · ${esc(A.caption(c,!zh(),true))}</p><p>${esc(t(c.note,c.noteEn||c.note))}</p><h3>${esc(lore.headline)}</h3><p>${esc(lore.body)}</p>${citation}<p class="sub">${t("个体","Individual")} № ${c.id} · ${esc(zh()?c.specimen:c.en)} · ${esc(t(c.sex,c.sexEn))}</p>`);
 }
 async function handle(action,value,el){if(busy)return;switch(action){
-case "open":return openPack();case "batch":return openPack(true);case "chest":return chest();case "nav":sound([370]);return go(value);case "close":close();return;
+case "open":return openPack();case "replay":return replayOpening(el);case "batch":return openPack(true);case "chest":return chest();case "nav":sound([370]);return go(value);case "close":close();return;
 case "choose":await change(()=>{if(s.packs[value])s.selected=value});sound([330]);break;
 case "motion":if(systemMotion.matches)return;await change(()=>{s.calm=s.calm!==true});footer();document.dispatchEvent(new Event("motionchange"));$("#info").click();return;
 case "listen":DinoShow.callout(Number(value),true);return;
@@ -200,7 +216,7 @@ case "detail":showProfile();return;
 case "attr":{const c=cardFor(resultKey()),i=+value;const pool=Object.keys(s.cards),rank=1+pool.reduce((n,k)=>n+(cardFor(k).attributes[i]>c.attributes[i]),0);modal(axis()[i],`<p><b>${c.attributes[i]} / 100</b></p><p>${t("在已收录的 "+pool.length+" 张恐龙卡中排名第 "+rank+"。","Ranks "+rank+" out of "+pool.length+" collected cards.")}</p>`);return}
 case "tag":{const c=cardFor(resultKey()),i=+value;modal(esc(t(c.tags[i],c.tagsEn?.[i]||c.tags[i])),`<p>${esc(i===0?t(c.note,c.noteEn||c.note):t("这只恐龙在模拟生活中表现出的个体特征。","An individual trait shown in this dinosaur’s simulated life."))}</p>`);return}
 case "trophydetail":{const list=DinoCatalog.trophies.filter(a=>a.track===value);modal(t(list[0].zh,list[0].en),list.map(a=>`<div class="row">${grade(a.grade)}<span>${esc(t(a.description,a.enDescription))}</span><b>${s.awards.includes(a.key)?"✓":"+"+a.reward+" XP"}</b></div>`).join(""));return}
-case "claim":return claim(value);case "share":await A.ready;share();return;
+case "claim":return claim(value);case "share":if(resultKey()){await A.loadScene(cardFor(resultKey()).dino.en);share()}return;
 case "copy":{const e=$("#code");try{await navigator.clipboard.writeText(e.value);el.textContent=t("已复制","Copied")}catch{e.select();if(document.execCommand("copy"))el.textContent=t("已复制","Copied");else e.focus()}return}
 case "savepic":{const a=document.createElement("a");a.download="Dinosaur-"+resultKey().split(":")[0]+".png";a.href=$("#pic canvas").toDataURL("image/png");a.click();return}
 case "import":$("#giftfile").click();return;case "accept":return acceptGift();
