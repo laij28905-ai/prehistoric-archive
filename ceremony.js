@@ -1,6 +1,9 @@
 (function(){
 "use strict";
-const slowMotion=()=>document.documentElement.dataset.motion==="calm";
+function slowMotion(pack=true){
+ const {motion,fullOpening}=document.documentElement.dataset;
+ return motion==="calm"&&!(pack&&fullOpening==="true");
+}
 const hues=["#e5d4a5","#8ddcfc","#cfabff","#ffda75","#ffabd2"];
 const sigils=["N","R","SR","SSR","UR"];
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -73,56 +76,48 @@ function emit(anchor,tier,reason){
 }
 async function open(origin,tiers,enabled,english,replayFace){
  const count=tiers.length, counts=[0,0,0,0,0];for(const tier of tiers)counts[tier]++;const best=counts.findLastIndex(n=>n>0);
- if(!origin)return;const reduced=slowMotion(),rect=origin.getBoundingClientRect();const host=document.createElement("div");host.className="ceremony";host.setAttribute("role","dialog");host.setAttribute("aria-modal","true");host.setAttribute("aria-label",english?"Opening pack":"正在拆包");
+ if(!origin)return;const reduced=slowMotion(),rect=origin.getBoundingClientRect();const host=document.createElement("div");host.className=reduced?"ceremony reduced":"ceremony";host.setAttribute("role","dialog");host.setAttribute("aria-modal","true");host.setAttribute("aria-label",english?"Opening pack":"正在拆包");
  const width=Math.max(120,Math.min(innerWidth*.55,innerHeight*.31,245)),height=width*1.48;
  const amount=Math.min(count,10);host.style.setProperty("--cer-width",width+"px");host.style.setProperty("--cer-height",height+"px");host.style.setProperty("--light",hues[best]);host.style.setProperty("--origin-x",rect.left+rect.width/2-innerWidth/2+"px");host.style.setProperty("--origin-y",rect.top+rect.height/2-innerHeight*.48+"px");host.style.setProperty("--origin-scale",rect.width/width);
  if(replayFace){host.style.setProperty("--origin-x","0px");host.style.setProperty("--origin-y","0px");host.style.setProperty("--origin-scale","1")}
  const face=replayFace||origin.innerHTML;const layers=Array.from({length:amount},(_,i)=>{const tier=tiers[i],side=i-(amount-1)/2,spacing=Math.min(width*.18,Math.max(0,innerWidth-width-66)/Math.max(amount-1,1));return `<div class="lift-card backplate" data-tier="${tier}" style="--fan-x:${side*spacing}px;--fan-y:${Math.abs(side)*6}px;--fan-angle:${side*Math.min(9,44/amount)}deg;z-index:${amount-i}">${cardBack(tier)}</div>`}).join("");
- host.innerHTML=`<div class="theatre-glow"></div><div class="turntable"><div class="rig"><div class="pack-front"><div class="cer-front">${face}</div></div><div class="pack-reverse backplate">${back}</div><i class="pack-edge left"></i><i class="pack-edge right"></i><div class="rip-strip"><div class="cer-front">${face}</div></div><i class="seam-light"></i></div><div class="rising-stack">${layers}</div></div><div class="pack-tally" aria-label="${english?"Grades in this pack":"本次开出的品质"}">${counts.map((n,i)=>n?`<span data-tier="${i}"><b>${sigils[i]}</b> ×${n}</span>`:"").join("")}</div><button class="skip-cinema">${english?"Skip":"跳过动画"}</button>`;
+ host.innerHTML=`<div class="theatre-glow"></div><div class="turntable"><div class="rig"><div class="pack-front"><div class="cer-front">${face}</div></div><div class="pack-reverse backplate">${back}</div><i class="pack-edge left"></i><i class="pack-edge right"></i><div class="rip-strip"><span class="seam top"></span></div><i class="seam-light"></i></div><div class="rising-stack">${layers}</div></div><div class="pack-tally" aria-label="${english?"Grades in this pack":"本次开出的品质"}">${counts.map((n,i)=>n?`<span data-tier="${i}"><b>${sigils[i]}</b> ×${n}</span>`:"").join("")}</div><button class="skip-cinema">${english?"Skip":"跳过动画"}</button>`;
+ // Only these foreground elements may move when a player explicitly chooses full openings.
+ if(!reduced)host.querySelectorAll(".rig,.rip-strip,.seam-light").forEach(el=>el.classList.add("opening-track"));
+ host.querySelectorAll(".lift-card").forEach(el=>el.classList.add("opening-track"));
  document.body.append(host);const shell=document.querySelector("#shell");shell.inert=true;const originVisibility=origin.style.visibility;origin.style.visibility="hidden";const skip=host.querySelector("button");if(document.activeElement?.matches(":focus-visible"))skip.focus({preventScroll:true});
  let frame=0,previous=null,elapsed=0;
- const resetClock=()=>{previous=null};
+ const resetClock=()=>{previous=null;host.classList.toggle("suspended",document.hidden)};
  document.addEventListener("visibilitychange",resetClock);
  try{
    const dealStart=reduced?850:1290, step=reduced?145:160;
    const lastCardAt=dealStart+(amount-1)*step;
-   const duration=lastCardAt+(reduced?1050:1920),cards=host.querySelectorAll(".lift-card"),rig=host.querySelector(".rig");
-   let torn=false,dealt=0;
-   const tracks=[];
-   function track(node){
-     for(const animation of node.getAnimations()){
-       animation.pause();animation.currentTime=0;
-       tracks.push({animation,start:elapsed,end:animation.effect.getComputedTiming().endTime});
-     }
-   }
-   if(!reduced)track(rig);
+   const duration=lastCardAt+(reduced?850:1350),cards=host.querySelectorAll(".lift-card"),rig=host.querySelector(".rig");
+   let torn=false,dealt=0,tallied=false,departed=false;
    await new Promise((resolve,reject)=>{
      skip.onclick=resolve;host.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();resolve()}};
      function play(now){
        try{
          if(document.hidden){resetClock();frame=requestAnimationFrame(play);return}
          // A suspended preview must paint each stage when it returns to the foreground.
-         if(previous!==null)elapsed+=Math.min(66,now-previous);
+         if(previous!==null)elapsed+=Math.min(100,now-previous);
          else if(!elapsed&&!reduced)physical("spin",enabled);
          previous=now;
          if(!torn&&elapsed>=(reduced?430:1040)){
            torn=true;host.classList.add("torn");
-           if(!reduced){track(host.querySelector(".rip-strip"));track(host.querySelector(".seam-light"))}
            physical("rip",enabled);emit(rig,best,"rip");
          }
          if(dealt<amount&&elapsed>=dealStart+dealt*step){
            host.classList.add("dealing");
            const card=cards[dealt++];card.classList.add("dealt");
-           if(!reduced)track(card);
            physical("slide",enabled);
          }
-         for(let i=tracks.length-1;i>=0;i--){
-           const {animation,start,end}=tracks[i],time=elapsed-start;
-           animation.currentTime=Math.min(time,end);
-           if(time>=end)tracks.splice(i,1);
+         if(!tallied&&elapsed>=lastCardAt+(reduced?100:500)){
+           tallied=true;host.classList.add("show-tally");
          }
-         if(elapsed>=lastCardAt+(reduced?100:640))host.classList.add("show-tally");
-         if(elapsed>=duration-230)host.classList.add("depart");
+         if(!departed&&elapsed>=duration-230){
+           departed=true;host.classList.add("depart");
+         }
          if(elapsed>=duration)resolve();else frame=requestAnimationFrame(play);
        }catch(error){reject(error)}
      }
@@ -130,11 +125,15 @@ async function open(origin,tiers,enabled,english,replayFace){
    });
  }finally{cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",resetClock);shell.inert=false;origin.style.visibility=originVisibility;host.remove()}
 }
-function reveal(node,tier,enabled){
- if(!node)return Promise.resolve();const speed=slowMotion()?180:[600,730,870,1040,1220][tier];
+function reveal(node,tier,enabled,pack=true){
+ if(!node)return Promise.resolve();
+ const reduced=slowMotion(pack),card=node.querySelector(".turn-card");
+ node.classList.toggle("quiet-flip",reduced);
+ card.classList.add("opening-track");
+ const speed=reduced?180:[600,730,870,1040,1220][tier];
  node.style.setProperty("--flip-ms",speed+"ms");node.classList.add("turning");node.dataset.grade=sigils[tier];
- setTimeout(()=>{if(!node.isConnected)return;callout(tier,enabled);emit(node,tier,"reveal")},speed*.48);
- return sleep(speed).then(()=>{node.classList.remove("turning")});
+ setTimeout(()=>{if(!node.isConnected)return;callout(tier,enabled);if(!reduced)emit(node,tier,"reveal")},speed*.48);
+ return sleep(speed).then(()=>{node.classList.remove("turning","quiet-flip");card.classList.remove("opening-track")});
 }
 async function release(node,enabled,last){
  if(!node)return;physical("file",enabled);if(slowMotion()){await sleep(75);return}
